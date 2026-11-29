@@ -1,5 +1,4 @@
 import uuid
-from sqlalchemy import select
 from sqlalchemy import select, update
 from uoishelpers.dataloaders.IDLoader import IDLoader
 
@@ -82,8 +81,11 @@ class CollectionItemService(BaseService[IDLoader[CollectionItemModel]]):
             )
 
         # --- zápis ---
+        # Stará data mohou mít position=None nebo mezery. Nejdřív je znormalizujeme
+        # na 1..n (zapíšou se jen změněné řádky), teprve potom posouváme.
+        await cls._apply_order(ctx, items)
         for row in items[target - 1:]:            # posun ostatních o +1
-            await cls._set_position(ctx, row, row.position + 1 if row.position else target)
+            await cls._set_position(ctx, row, row.position + 1)
         entity.owner_id = user_id
         entity.position = target
         return await cls.Create(ctx, entity)
@@ -114,14 +116,17 @@ class CollectionItemService(BaseService[IDLoader[CollectionItemModel]]):
 
     @classmethod
     async def DeleteAllInCollection(cls, ctx, collection_id):
+        # GetOrdered čte přímo ze session; loader.filter_by by vracel generátor
+        # a po dřívějším vložení/smazání zastaralá data z cache.
         loader = await cls.getLoader(ctx)
-        for row in await loader.filter_by(collection_id=collection_id):
+        for row in await cls.GetOrdered(ctx, collection_id):
             await loader.delete(row.id)
 
     # ---------- pomocné ----------
     @classmethod
     async def _load_owned_item(cls, ctx, item_id):
-        item = await cls.ReadById(ctx, item_id)
+        # loader.load(None) vyhazuje TypeError, proto None zachytíme dřív
+        item = None if item_id is None else await cls.ReadById(ctx, item_id)
         if item is None:
             raise ServiceExceptionWithCode(
                 "Collection item not found", code=errors.ITEM_NOT_FOUND, location="_load_owned_item"
