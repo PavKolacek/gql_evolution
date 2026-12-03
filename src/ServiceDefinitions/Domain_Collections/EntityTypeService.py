@@ -1,3 +1,4 @@
+import strawberry
 from uoishelpers.dataloaders.IDLoader import IDLoader
 
 from src.DBDefinitions import EntityTypeModel
@@ -60,37 +61,27 @@ class EntityTypeService(BaseService[IDLoader[EntityTypeModel]]):
 
     @classmethod
     async def UpdateType(cls, ctx, entity):
-        """Update typu: kontroluje existenci, cyklus při změně rodiče a zastaralý lastchange."""
+        """Update s kontrolou cyklu (jen když se rodič skutečně mění) a zastaralého lastchange."""
         await cls.EnsureExists(ctx, entity.id)
-
-        # Pravdivá hodnota = skutečný nový rodič. None (kořen), strawberry.UNSET
-        # (pole nebylo ve vstupu) i chybějící atribut jsou nepravdivé a cyklus se neřeší.
         new_parent_id = getattr(entity, "parent_id", None)
-        if new_parent_id:
+        if new_parent_id is not None and new_parent_id is not strawberry.UNSET:
             await cls.EnsureNoCycle(ctx, entity.id, new_parent_id)
-
         result = await cls.Update(ctx, entity)
         if result is None:
             raise ServiceExceptionWithCode(
-                "Entity type was changed by someone else",
-                code=errors.ENTITY_TYPE_CONFLICT,
-                location="UpdateType",
+                "Entity type was changed by someone else", code=errors.ENTITY_TYPE_CONFLICT, location="UpdateType"
             )
         return result
 
     @classmethod
     async def DeleteType(cls, ctx, entity):
-        """Delete jen pokud typ existuje, nemá potomky a není použit v položkách."""
+        """Delete jen pokud typ nemá potomky, není použit v položkách a lastchange je aktuální."""
         row = await cls.EnsureExists(ctx, entity.id)
-
         lastchange = getattr(entity, "lastchange", None)
         if lastchange is not None and lastchange != row.lastchange:
             raise ServiceExceptionWithCode(
-                "Entity type was changed by someone else",
-                code=errors.ENTITY_TYPE_CONFLICT,
-                location="DeleteType",
+                "Entity type was changed by someone else", code=errors.ENTITY_TYPE_CONFLICT, location="DeleteType"
             )
-
         if await cls.GetChildren(ctx, entity.id):
             raise ServiceExceptionWithCode(
                 "Entity type has children", code=errors.ENTITY_TYPE_IN_USE, location="DeleteType"

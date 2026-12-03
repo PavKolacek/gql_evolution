@@ -32,6 +32,14 @@ class CollectionService(BaseService[IDLoader[CollectionModel]]):
         return collection
 
     @classmethod
+    def IsOwner(cls, ctx, owner_id) -> bool:
+        """Vrátí True, pokud je přihlášený uživatel vlastníkem; nepřihlášený = False."""
+        try:
+            return owner_id is not None and owner_id == get_user_id(ctx)
+        except ServiceExceptionWithCode:
+            return False
+
+    @classmethod
     async def CreateForUser(cls, ctx, entity):
         """Vlastníkem je vždy přihlášený uživatel, ne hodnota ze vstupu."""
         entity.owner_id = get_user_id(ctx)
@@ -41,32 +49,23 @@ class CollectionService(BaseService[IDLoader[CollectionModel]]):
     async def UpdateByOwner(cls, ctx, entity):
         """Update vlastníkem. Vlastník kolekce se tímto způsobem změnit nedá."""
         collection = await cls.EnsureOwner(ctx, entity.id)
-
-        # owner_id ze vstupu nikdy nepřebíjí stávajícího vlastníka (dvojitá pojistka:
-        # atribut na vstupu i extraValues)
-        entity.owner_id = collection.owner_id
-        result = await cls.Update(ctx, entity, extraValues={"owner_id": collection.owner_id})
+        if hasattr(entity, "owner_id"):
+            entity.owner_id = collection.owner_id   # vlastníka nelze změnit
+        result = await cls.Update(ctx, entity)
         if result is None:
             raise ServiceExceptionWithCode(
-                "Collection was changed by someone else",
-                code=errors.COLLECTION_CONFLICT,
-                location="UpdateByOwner",
+                "Collection was changed by someone else", code=errors.COLLECTION_CONFLICT, location="UpdateByOwner"
             )
         return result
 
     @classmethod
     async def DeleteByOwner(cls, ctx, entity):
         collection = await cls.EnsureOwner(ctx, entity.id)
-
-        # kontrola lastchange PŘED mazáním položek, ať se při konfliktu nic nesmaže
         lastchange = getattr(entity, "lastchange", None)
         if lastchange is not None and lastchange != collection.lastchange:
             raise ServiceExceptionWithCode(
-                "Collection was changed by someone else",
-                code=errors.COLLECTION_CONFLICT,
-                location="DeleteByOwner",
+                "Collection was changed by someone else", code=errors.COLLECTION_CONFLICT, location="DeleteByOwner"
             )
-
         # nejdřív položky (FK), potom kolekce
         await ctx.Services.CollectionItemService.DeleteAllInCollection(ctx, entity.id)
         return await cls.Delete(ctx, entity)
