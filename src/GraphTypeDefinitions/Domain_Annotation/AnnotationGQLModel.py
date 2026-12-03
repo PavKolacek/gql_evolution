@@ -9,6 +9,7 @@ from uoishelpers.gqlpermissions.RbacInsertProviderExtension import RbacInsertPro
 from uoishelpers.gqlpermissions.RbacProviderExtension import RbacProviderExtension
 from uoishelpers.gqlpermissions.UserRoleProviderExtension import UserRoleProviderExtension
 from uoishelpers.gqlpermissions.LoadDataExtension import LoadDataExtension
+from dataclasses import replace
 
 from uoishelpers.resolvers import (
     DeleteError,
@@ -249,10 +250,13 @@ class AnnotationMutation:
         service = info.ServiceCtx.Services.AnnotationService
 
         return await service.ExecuteServiceMethod(
-            service.Update(
-                ctx=info.ServiceCtx,
-                entity=annotation,
+            service.UpdateAnnotation(
+                ctx=replace(
+                info.ServiceCtx,
+                user=info.context.get("user"),
             ),
+    entity=annotation,
+),
             Error=service.CreateErrorCallback(
                 ErrorClass=UpdateError[AnnotationGQLModel],
                 code="254c14e5-5772-4c6a-b7db-5e06a2246d60",
