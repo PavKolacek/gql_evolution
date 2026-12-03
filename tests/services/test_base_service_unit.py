@@ -190,13 +190,22 @@ async def test_execute_service_method_maps_unexpected_exception_with_origin():
     async def operation():
         raise CodedRuntimeError("boom")
 
-    async def error(msg, code):
-        return {"msg": msg, "code": code}
+    async def error(msg, code, filename, lineno, exception):
+        return {
+            "msg": msg,
+            "code": code,
+            "filename": filename,
+            "lineno": lineno,
+            "exception": exception,
+        }
 
     result = await FakeService.ExecuteServiceMethod(operation(), Error=error)
 
-    assert result["msg"] == "Unexpected service error"
+    assert "CodedRuntimeError: boom code(RUNTIME-CODE)" in result["msg"]
     assert result["code"] == "RUNTIME-CODE"
+    assert result["filename"].endswith("test_base_service_unit.py")
+    assert isinstance(result["lineno"], int)
+    assert isinstance(result["exception"], CodedRuntimeError)
 
 
 @pytest.mark.asyncio

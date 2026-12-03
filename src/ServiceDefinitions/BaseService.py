@@ -1,6 +1,7 @@
 import datetime
 import inspect
 import logging
+import traceback
 import typing
 import uuid
 
@@ -128,10 +129,14 @@ class BaseService(typing.Generic[T]):
         except Exception as e:
             code = getattr(e, 'code', 'unknown')
             logger.exception("Unexpected service operation failure (code=%s)", code)
+            origin = traceback.extract_tb(e.__traceback__)[-1]
             return await cls.call_callback(
                 Error,
-                msg="Unexpected service error",
+                msg=f"Unexpected service error: {type(e).__name__}: {e} code({code})",
                 code=code,
+                filename=origin.filename,
+                lineno=origin.lineno,
+                exception=e,
             )
 
     @classmethod

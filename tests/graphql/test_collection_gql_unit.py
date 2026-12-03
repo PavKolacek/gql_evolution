@@ -72,15 +72,12 @@ NOW = datetime.datetime(2026, 1, 1)
 
 
 @pytest.mark.asyncio
-async def test_collection_insert_sets_rbac_and_creates_for_user():
+async def test_collection_insert_creates_for_current_user():
     service = FakeService(_row(name='Oblíbené'))
     info = _info(CollectionService=service)
     entity = CollectionInsertGQLModel(name='Oblíbené')
-    rbac = uuid.uuid4()
+    result = await CollectionMutation().collection_insert(info=info, collection=entity)
 
-    result = await CollectionMutation().collection_insert(info=info, collection=entity, rbacobject_id=rbac, user_roles=[])
-
-    assert entity.rbacobject_id == rbac
     assert isinstance(result, CollectionGQLModel)
     assert service.calls[0][0] == 'CreateForUser'
     assert service.error_callbacks[-1]['location'] == 'collection_insert'
@@ -168,6 +165,6 @@ async def test_items_ordered_returns_gql_models_in_service_order():
     info = _info(CollectionItemService=OrderedService)
     collection = CollectionGQLModel(id=uuid.uuid4())
 
-    result = await CollectionGQLModel.items_ordered.base_resolver.wrapped_func(collection, info)
+    result = await CollectionGQLModel.items_ordered(collection, info)
 
     assert [item.id for item in result] == [first.id, second.id]

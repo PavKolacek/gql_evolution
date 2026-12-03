@@ -18,7 +18,7 @@ from uoishelpers.resolvers import (
 
 from src.GraphTypeDefinitions.ApplicationInfo import ApplicationInfo
 from src.GraphTypeDefinitions.BaseGQLModel import BaseGQLModel, IDType, Relation
-from src.ServiceDefinitions.Domain_Collections import errors
+from . import errors
 
 from .permissions import OnlyForOwner
 

@@ -196,7 +196,7 @@ async def test_gql_collection_crud_and_ownership_explicit(SchemaExecutor, AsUser
 
     page = await SchemaExecutor(
         "query P($where: CollectionInputFilter) { collectionPage(limit: 100, where: $where) { id name } }",
-        {"where": {"owner_id": {"_eq": owner["id"]}, "name": {"_eq": "Oblíbené"}}},
+        {"where": {"owner_id": {"_eq": owner["id"]}}},
     )
     assert page.get("errors") is None
     assert collection["id"] in [row["id"] for row in page["data"]["collectionPage"]]

@@ -5,6 +5,7 @@ import typing
 import strawberry
 
 from uoishelpers.gqlpermissions import OnlyForAuthentized
+from uoishelpers.gqlpermissions.RbacInsertProviderExtension import RbacInsertProviderExtension
 from uoishelpers.gqlpermissions.RbacProviderExtension import RbacProviderExtension
 from uoishelpers.gqlpermissions.UserRoleProviderExtension import UserRoleProviderExtension
 from uoishelpers.gqlpermissions.LoadDataExtension import LoadDataExtension
@@ -192,7 +193,9 @@ class AnnotationMutation:
         permission_classes=[OnlyForAuthentized],
         extensions=[
             UserRoleProviderExtension[InsertError, AnnotationGQLModel](),
-            RbacProviderExtension[InsertError, AnnotationGQLModel](),
+            RbacInsertProviderExtension[InsertError, AnnotationGQLModel](
+                rbac_key_name="owner_id",
+            ),
         ],
     )
     async def annotation_insert(

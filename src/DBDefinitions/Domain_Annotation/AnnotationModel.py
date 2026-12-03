@@ -27,6 +27,7 @@ class AnnotationModel(BaseDBModel):
     # Identifikátor anotované entity
     entity_id: Mapped[IDType] = mapped_column(
         kw_only=True,
+        default=None,
         nullable=False,
         index=True,
     )
@@ -34,6 +35,7 @@ class AnnotationModel(BaseDBModel):
     # Typ anotované entity
     entity_type_id: Mapped[IDType] = mapped_column(
         kw_only=True,
+        default=None,
         nullable=False,
         index=True,
     )
@@ -42,12 +44,14 @@ class AnnotationModel(BaseDBModel):
     title: Mapped[str] = mapped_column(
         String,
         kw_only=True,
+        default=None,
         nullable=False,
     )
 
     # Vlastník anotace
     owner_id: Mapped[IDType] = mapped_column(
         kw_only=True,
+        default=None,
         nullable=False,
         index=True,
     )
@@ -71,5 +75,6 @@ class AnnotationModel(BaseDBModel):
     content: Mapped[str] = mapped_column(
         Text,
         kw_only=True,
+        default=None,
         nullable=False,
     )

@@ -431,11 +431,14 @@ async def test_servicedefinitions_crud_copy_existing_entities(
 
                     assert getattr(updated, field_name) == expected_value
 
+            fresh_entity_before_delete = await service_cls.ReadById(
+                ctx=service_context,
+                id=copied_id,
+            )
+            assert fresh_entity_before_delete is not None
             delete_entity = build_instance(
                 model_cls,
-                {
-                    pk_name: copied_id,
-                },
+                serialize_instance(fresh_entity_before_delete),
             )
 
             deleted_result = await service_cls.Delete(
@@ -458,17 +461,20 @@ async def test_servicedefinitions_crud_copy_existing_entities(
         finally:
             if created is not None and not deleted:
                 try:
-                    cleanup_entity = build_instance(
-                        model_cls,
-                        {
-                            pk_name: copied_id,
-                        },
-                    )
-
-                    await service_cls.Delete(
+                    fresh_entity_for_cleanup = await service_cls.ReadById(
                         ctx=service_context,
-                        entity=cleanup_entity,
+                        id=copied_id,
                     )
+                    if fresh_entity_for_cleanup is not None:
+                        cleanup_entity = build_instance(
+                            model_cls,
+                            serialize_instance(fresh_entity_for_cleanup),
+                        )
+
+                        await service_cls.Delete(
+                            ctx=service_context,
+                            entity=cleanup_entity,
+                        )
                 except Exception:
                     pass
 

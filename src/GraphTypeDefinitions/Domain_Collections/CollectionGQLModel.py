@@ -19,7 +19,7 @@ from uoishelpers.resolvers import (
 
 from src.GraphTypeDefinitions.ApplicationInfo import ApplicationInfo
 from src.GraphTypeDefinitions.BaseGQLModel import BaseGQLModel, IDType, Relation
-from src.ServiceDefinitions.Domain_Collections import errors
+from . import errors
 
 from .permissions import OnlyForOwner
 
@@ -129,13 +129,8 @@ class CollectionMutation:
     @strawberry.mutation(
         description='Create a Collection owned by the current user',
         permission_classes=[OnlyForAuthentized],
-        extensions=[
-            UserRoleProviderExtension[InsertError, CollectionGQLModel](),
-            RbacProviderExtension[InsertError, CollectionGQLModel](),
-        ],
     )
-    async def collection_insert(self, info: ApplicationInfo, collection: CollectionInsertGQLModel, rbacobject_id: IDType, user_roles: typing.List[dict]) -> typing.Union[CollectionGQLModel, InsertError[CollectionGQLModel]]:
-        collection.rbacobject_id = rbacobject_id
+    async def collection_insert(self, info: ApplicationInfo, collection: CollectionInsertGQLModel) -> typing.Union[CollectionGQLModel, InsertError[CollectionGQLModel]]:
         service = info.ServiceCtx.Services.CollectionService
         return await service.ExecuteServiceMethod(
             service.CreateForUser(ctx=info.ServiceCtx, entity=collection),

@@ -58,8 +58,8 @@ def create_schema(
 
     if include_cache_extensions:
         selected_extensions.extend([
-            lambda: ParserCache(1000),
-            lambda: ValidationCache(1000)
+            lambda execution_context=None: ParserCache(1000),
+            lambda execution_context=None: ValidationCache(1000)
         ])
 
     return strawberry.federation.Schema(
